@@ -111,10 +111,7 @@
 .recruitment-table th,.recruitment-table td { padding:14px 6px; text-align:right; border-bottom:1px solid #e2e8f0; overflow-wrap:anywhere; }
 .recruitment-table th:first-child { text-align:left; }
 .recruitment-table small { display:block; font-size:11px; font-weight:400; }
-.recruitment-week { display:grid; grid-template-columns:100px minmax(0,1fr) 45px; align-items:center; gap:12px; margin-top:16px; font-size:12px; }
-.recruitment-track { background:#f1f5f9; border-radius:5px; }
-.recruitment-track div { height:22px; background:#6366f1; border-radius:5px; }
-@media(max-width:600px) { .recruitment-kpis { grid-template-columns:1fr; } .recruitment-table { font-size:12px; } .recruitment-week { grid-template-columns:85px minmax(0,1fr) 35px; gap:8px; } }
+@media(max-width:600px) { .recruitment-kpis { grid-template-columns:1fr; } .recruitment-table { font-size:12px; }  }
 #regionalRecruitment {display:grid;gap:18px;padding:24px;border:1px solid #e2e8f0;border-radius:20px;background:#f8fafc;color:#334155;font-size:14px;line-height:1.6;}
 #regionalRecruitment h3 {font-size:24px;font-weight:800;letter-spacing:-.5px;}
 #regionalRecruitment h4 {font-size:15px;font-weight:700;}
@@ -156,6 +153,43 @@
 #regionalRecruitment .regional-empty {padding:40px 12px;text-align:center;color:#64748b;}
 #regionalRecruitment summary {min-height:44px;font-size:12px;color:#64748b;cursor:pointer;}
 @media(max-width:700px){#regionalRecruitment{padding:15px;}#regionalRecruitment .regional-split{grid-template-columns:1fr;}#regionalRecruitment .regional-card{padding:13px;}#regionalRecruitment .regional-kpis{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));}#regionalRecruitment .regional-number{font-size:27px;}#regionalRecruitment .regional-map text{font-size:28px;}#regionalRecruitment select{font-size:16px;}}
+
+
+.recruitment-overview {grid-template-columns:minmax(0,1fr)}
+.meeting-tools {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meeting-tools h3 {margin-right:auto;color:#193454;font-size:18px}
+.meeting-tools button,.meeting-tools select {background:#edf3fa;color:#244668;font-size:14px;font-weight:700;border-radius:9px;padding:10px 15px;cursor:pointer}
+.meeting-tools button:hover,.meeting-tools button:focus-visible {background:#d6e9f8}
+#meetingHeading+button {background:#193b64;color:white}
+.meeting-tools button:disabled {opacity:.45;cursor:default}
+.meeting-panel {min-width:0}
+.meeting-range,#meetingStatus {font-size:13px;color:#50657d;margin:12px 0}
+#meetingStatus:empty {display:none}
+.meeting-scroll {overflow:auto}
+.meeting-plot {position:relative;height:390px}
+#meetingTable {min-width:620px}
+#meetingTable tr.selected {background:#e7f3ff}
+#meetingTable tfoot {background:#e0f4f0;font-weight:bold}
+#meetingDialog {padding:0;border:0;background:#101e32;color:white;max-width:none;max-height:none;margin:auto;width:100vw;height:100dvh}
+#meetingDialog[open] {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+#meetingSlide {width:min(100vw,calc((100dvh - 72px)*16/9));height:auto;aspect-ratio:16/9}
+#meetingDialog .meeting-tools {justify-content:center;font-size:14px}
+#meetingDialog button {padding:8px 12px}
+body:has(#meetingDialog[open]) {overflow:hidden}
+@media(max-width:650px) {
+    #meetingDialog .meeting-tools {gap:4px;font-size:12px}
+    #meetingDialog button {padding:7px;font-size:12px}
+    .meeting-tools h3 {width:100%}
+    .meeting-tools button,.meeting-tools select {padding:9px;font-size:13px}
+    #statMonthFilter,#statBranchFilter {max-width:35vw}
+}
+
+#statMonthFilter,#statBranchFilter {font-size:14px;min-height:42px}
+@media(max-width:650px){
+    div:has(> #statBranchFilter) {flex-wrap:wrap;justify-content:flex-end}
+    #customDateRange:not(.hidden) {flex-wrap:wrap}
+    #customDateRange input {min-width:0}
+}
 
 </style>
 
@@ -670,18 +704,49 @@
                 </div>
 
                 <div id="stats-interview-container" class="space-y-6 fade-in">
-                    <section class="recruitment-overview" aria-label="月份統計與雙週比較">
+                    <section class="recruitment-overview" aria-label="招募成效總覽">
+                        <div class="meeting-tools"><h3 id="meetingHeading">當月招募概況</h3><button data-report onclick="openMeeting(0)">進入簡報模式</button><button data-report onclick="exportMeetingBook()">匯出 Excel</button></div>
                         <p id="recruitmentOverviewPeriod" class="text-sm text-slate-500"></p>
                         <div class="recruitment-kpis">
-                            <div class="stat-card"><h3>應徵人數</h3><p class="recruitment-number"><span id="statTotal">無資料</span><small> 人</small></p><p id="statTotalDelta"></p><p class="recruitment-rate">所選期間收到的應徵人數</p></div>
-                            <div class="stat-card"><h3>錄取人數</h3><p class="recruitment-number"><span id="statHiredCount">無資料</span><small> 人</small></p><p id="statHiredCountDelta"></p><p class="recruitment-rate">錄取率 <span id="statRate">無資料</span> · 占應徵人數</p></div>
-                            <div class="stat-card"><h3>跳票人數</h3><p class="recruitment-number"><span id="statNoShowCount">無資料</span><small> 人</small></p><p id="statNoShowCountDelta"></p><p class="recruitment-rate">跳票率 <span id="statNoShowRate">無資料</span> · 占應徵人數</p></div>
+                            <div class="stat-card"><h3>應徵人數</h3><p class="recruitment-number"><span id="statTotal">無資料</span><small> 人</small></p><p class="recruitment-rate">所選期間收到的應徵人數</p></div>
+                            <div class="stat-card"><h3>錄取人數</h3><p class="recruitment-number"><span id="statHiredCount">無資料</span><small> 人</small></p><p class="recruitment-rate">錄取率 <span id="statRate">無資料</span> · 占應徵人數</p></div>
+                            <div class="stat-card"><h3>跳票人數</h3><p class="recruitment-number"><span id="statNoShowCount">無資料</span><small> 人</small></p><p class="recruitment-rate">跳票率 <span id="statNoShowRate">無資料</span> · 占應徵人數</p></div>
                         </div>
-                        <p id="recruitmentOverviewNote" class="recruitment-summary" role="status"></p>
-                        <section class="stat-card"><h3>最近 14 天，比前 14 天如何？</h3><p class="text-xs text-slate-500 mt-2">以所選期間的截止日計算；每期連續 14 天，可跨月。</p>
-                            <table class="recruitment-table"><thead><tr><th scope="col">指標</th><th scope="col">前期 14 天<small id="recruitmentFortnightPrevious"></small></th><th scope="col">本期 14 天<small id="recruitmentFortnightCurrent"></small></th><th scope="col">變化</th></tr></thead><tbody id="recruitmentFortnightBody"></tbody></table>
+                        <p id="meetingStatus" role="status"></p>
+                        <section class="stat-card meeting-panel">
+                            <div class="meeting-tools">
+                                <h3>每月招募人數</h3>
+                                <select aria-label="人數圖表類型" id="meetingType" onchange="drawMeetingCharts()">
+                                    <option value="bar">分組直條圖</option><option value="horizontal">橫向長條圖</option><option value="line">趨勢折線圖</option>
+                                </select>
+                                <button data-report onclick="openMeeting(0,true)">放大</button>
+                                <button data-report onclick="downloadMeeting(0)">下載 PNG</button>
+                            </div>
+                            <p class="meeting-range"></p>
+                            <div class="meeting-scroll"><div class="meeting-plot"><canvas id="meetingChart0" role="img" aria-label="每月人數，數字詳見月別統計表"></canvas></div></div>
                         </section>
-                        <section class="stat-card"><h3>每週錄取人數</h3><p class="text-xs text-slate-500 mt-2">單位：人 · 長條從 0 起算 · 週一至週日，僅計入所選期間</p><div id="recruitmentWeeklyBars" aria-label="各週錄取人數"></div></section>
+                        <section class="stat-card meeting-panel">
+                            <div class="meeting-tools">
+                                <h3>錄取率與跳票率趨勢</h3>
+
+                                <button data-report onclick="openMeeting(1,true)">放大</button>
+                                <button data-report onclick="downloadMeeting(1)">下載 PNG</button>
+                            </div>
+                            <p class="meeting-range"></p>
+                            <div class="meeting-scroll"><div class="meeting-plot"><canvas id="meetingChart1" role="img" aria-label="每月比率，數字詳見月別統計表"></canvas></div></div>
+                        </section>
+                        <details class="stat-card"><summary>每月詳細統計資料</summary><p class="meeting-range"></p>
+                            <div class="meeting-scroll"><table class="recruitment-table" id="meetingTable"></table></div>
+                        </details>
+                        <dialog id="meetingDialog" aria-label="招募成效簡報">
+                            <canvas id="meetingSlide" width="3840" height="2160" role="img" aria-label="招募成效投影片"></canvas>
+                            <div class="meeting-tools">
+                                <button onclick="stepMeeting(-1)" aria-label="上一頁">←</button><span id="meetingPage" aria-live="polite"></span>
+                                <button onclick="stepMeeting(1)" aria-label="下一頁">→</button>
+                                <button onclick="downloadMeeting()">下載本頁 PNG</button>
+                                <button onclick="closeMeeting()">退出</button>
+                            </div>
+                        </dialog>
                         <details class="stat-card"><summary>查看每日資料與計算方式</summary><p id="recruitmentOverviewMethod" class="text-xs text-slate-500 my-3"></p><table class="recruitment-table"><thead><tr><th>日期</th><th>應徵</th><th>錄取</th><th>跳票</th></tr></thead><tbody id="recruitmentDailyBody"></tbody></table></details>
                     </section>
                     <section id="regionalRecruitment" aria-label="各區待招募職缺">職缺資料載入中</section>
@@ -1494,6 +1559,7 @@
             clearTimeout(staffPreloadTimer); staffPreloadTimer = null;
             Object.keys(staffPreloadSections).forEach(function(k) { var r = staffPreloadSections[k].request; if (r) { clearTimeout(r.slow); clearTimeout(r.timeout); } });
             staffPreloadSections = {}; staffPreloadReady = false;
+            if (typeof clearMeetingReport === 'function') clearMeetingReport();
             db = []; candidateDetailCache = {}; todayCandidates = []; talentPageRows = [];
             candidatePhotoThumbnailCache = {}; candidatePhotoFullCache = {};
             ['dbList', 'todayGrid', 'followUpList', 'jobsList', 'accountsList', 'trainingRoster', 'trainingEditorFields', 'regionalRecruitment'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerHTML = ''; });
@@ -1975,6 +2041,7 @@
             authToken = token;
             currentUser = user || null;
             if (talentSearchTimer) clearTimeout(talentSearchTimer);
+            if (typeof clearMeetingReport === 'function') clearMeetingReport();
             db = []; fullDataLoaded = false; fullDataLoading = false; talentIndexLoaded = false; talentIndexLoading = false; talentPageLoading = false; talentPageQueuedPage = null; talentPageFilterRevision++; talentSearchTimer = null; talentPageRows = []; talentPageTotal = 0;
             todayCandidates = []; todayLoaded = false; todayLoading = false; allJobs = []; jobsLoaded = false; jobsLoading = false;
             trainingDB = []; trainingStatsLoaded = false; trainingRoster = []; trainingMeta = null; trainingRosterLoaded = false;
@@ -3430,11 +3497,11 @@
             monthSelect.dataset.overviewInitialized = 'true';
 
             if (currentStatTab === 'interview') {
-                monthSelect.innerHTML = '<option value="all">所有紀錄</option><option value="custom">自訂區間...</option>' + distinctMonths.map(function(m){ return '<option value="'+escapeHtml(m)+'">'+escapeHtml(m)+'</option>'; }).join(''); 
+                monthSelect.innerHTML = reportYearOptions(thisMonth, distinctMonths) + '<option value="all">所有紀錄</option><option value="custom">自訂區間...</option>' + distinctMonths.map(function(m){ return '<option value="'+escapeHtml(m)+'">'+escapeHtml(m)+'</option>'; }).join('');
                 if (monthSelect.querySelector('option[value="' + currentFilter + '"]')) {
                     monthSelect.value = currentFilter;
                 } else {
-                    monthSelect.value = 'all';
+                    monthSelect.value = thisMonth;
                 }
             }
 
@@ -3451,6 +3518,7 @@
             
             if (val === 'custom') {
                 customDiv.classList.remove('hidden');
+                if (currentStatTab === 'interview') renderStats();
             } else {
                 customDiv.classList.add('hidden');
                 if (currentStatTab === 'interview') renderStats();
@@ -3478,33 +3546,15 @@
         function renderStats() { 
             if (currentStatTab !== 'interview') return;
             var selectedMonth = document.getElementById('statMonthFilter').value; 
-            var startDate = document.getElementById('statStartDate').value;
-            var endDate = document.getElementById('statEndDate').value;
-
             var selectedBranch = getSelectedStatBranch();
-            var filteredData = db.filter(function(x) { 
-                if (selectedBranch !== '全部' && x._branch !== selectedBranch) return false;
-                if (selectedMonth === 'all') return true;
-                if (selectedMonth === 'custom') {
-                    var dStr = x["時間戳記"] || "";
-                    if (!dStr) return false;
-                    var dDate = dStr.substring(0, 10); 
-                    var pass = true;
-                    if (startDate && dDate < startDate) pass = false;
-                    if (endDate && dDate > endDate) pass = false;
-                    return pass;
-                }
-                return x._month === selectedMonth; 
-            }); 
-            
-            var totalHired = filteredData.filter(function(x) { var res = x._result || x["面試結果"]; return res === "錄取"; }).length; 
-            var totalNoShow = filteredData.filter(function(x) { var res = x._result || x["面試結果"]; return res === "跳票"; }).length; 
-            
-            document.getElementById('statTotal').innerText = filteredData.length; 
-            document.getElementById('statHiredCount').innerText = totalHired; 
-            document.getElementById('statNoShowCount').innerText = totalNoShow; 
-            document.getElementById('statRate').innerText = (filteredData.length > 0 ? Math.round((totalHired / filteredData.length) * 100) : 0) + "%"; 
-            
+            var scoped = db.filter(row => selectedBranch === '全部' || row._branch === selectedBranch);
+            var report = fullDataLoaded && buildRecruitmentOverview(scoped, selectedMonth,
+                document.getElementById('statStartDate').value, document.getElementById('statEndDate').value);
+            var filteredData = report ? scoped.filter(row => {
+                var date = String(row['時間戳記'] || '').slice(0,10);
+                return date >= report.start && date <= report.end && recruitmentValidDate(date);
+            }) : [];
+
             var jobStats = {}; 
             var sourceStats = {};
 
@@ -3545,7 +3595,7 @@
                     return '<div class="space-y-1.5 pb-2 border-b border-slate-50 last:border-0"><div class="flex justify-between items-end"><span class="text-[11px] font-black text-slate-700 uppercase flex items-center gap-1"><i data-lucide="pie-chart" class="w-3 h-3 text-slate-300"></i> '+escapeHtml(source)+'</span><div class="text-right"><span class="text-[10px] font-bold text-slate-400 mr-1">'+stats.hired+'/'+stats.total+'位</span><span class="text-[10px] font-black '+rateColor+'">錄取 '+rate+'%</span></div></div><div class="h-1.5 bg-slate-50 rounded-full overflow-hidden flex"><div class="h-full bg-emerald-400 rounded-full" style="width: '+widthPercent+'%"></div></div></div>'; 
                 }).join(''); 
 
-            renderRecruitmentOverview(selectedMonth);
+            renderRecruitmentOverview(report, selectedBranch);
             renderRegionalRecruitment();
             drawInterviewChart(filteredData, selectedMonth);
         }
@@ -3800,57 +3850,374 @@
         }
         function recruitmentAddDay(date, n) { return new Date(new Date(date+'T00:00:00Z').getTime()+n*86400000).toISOString().slice(0,10); }
         function recruitmentValidDate(date) { return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date+'T00:00:00Z')) && new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date; }
-        function buildRecruitmentOverview(rows, selection, start, end, now) {
-            var today=recruitmentToday(now), valid=rows.filter(function(row){return recruitmentValidDate(String(row['時間戳記']||'').slice(0,10));});
-            var grouped=Object.create(null);
-            valid.forEach(function(row){var date=String(row['時間戳記']).slice(0,10);var item=grouped[date]||(grouped[date]={total:0,hired:0,noShow:0});item.total++;var result=row._result||row['面試結果'];if(result==='錄取')item.hired++;if(result==='跳票')item.noShow++;});
-            var from, until, previousFrom, previousUntil;
-            if (/^\d{4}-(0[1-9]|1[0-2])$/.test(selection)) {
-                from=selection+'-01';
-                until=new Date(Date.UTC(+selection.slice(0,4),+selection.slice(5,7),0)).toISOString().slice(0,10);
-                var prev=new Date(Date.UTC(+selection.slice(0,4),+selection.slice(5,7)-2,1));
-                previousFrom=prev.toISOString().slice(0,10);
-                previousUntil=new Date(Date.UTC(prev.getUTCFullYear(),prev.getUTCMonth()+1,0)).toISOString().slice(0,10);
-            } else {
-                var dates=valid.map(function(row){return String(row['時間戳記']).slice(0,10);}).sort();
-                from=selection==='custom' && start ? start : dates[0] || today;
-                until=selection==='custom' && end ? end : today;
-            }
-            if(!recruitmentValidDate(from)||!recruitmentValidDate(until)||from>until||from>today) return null;
-            until=until>today?today:until;
-            function span(a,b){return Math.round((Date.parse(b)-Date.parse(a))/86400000)+1;}
-            function sum(a,b){return Object.keys(grouped).reduce(function(s,date){if(date>=a&&date<=b){var row=grouped[date];s.total+=row.total;s.hired+=row.hired;s.noShow+=row.noShow;}return s;},{total:0,hired:0,noShow:0});}
-            var compareEnd=until;
-            if(previousFrom){var count=Math.min(span(from,until),span(previousFrom,previousUntil));previousUntil=recruitmentAddDay(previousFrom,count-1);compareEnd=recruitmentAddDay(from,count-1);}
-            else {previousUntil=recruitmentAddDay(from,-1);previousFrom=recruitmentAddDay(from,-span(from,until));}
-            var fortnight={start:recruitmentAddDay(until,-13),end:until,previousStart:recruitmentAddDay(until,-27),previousEnd:recruitmentAddDay(until,-14)};
-            fortnight.current=sum(fortnight.start,fortnight.end);fortnight.previous=sum(fortnight.previousStart,fortnight.previousEnd);
-            var weeks=[];
-            for(var cursor=from;cursor<=until;){var dow=new Date(cursor+'T00:00:00Z').getUTCDay();var stop=recruitmentAddDay(cursor,6-(dow+6)%7);if(stop>until)stop=until;weeks.push({start:cursor,end:stop,hired:sum(cursor,stop).hired});cursor=recruitmentAddDay(stop,1);}
-            return {start:from,end:until,total:sum(from,until),currentComparable:sum(from,compareEnd),previous:sum(previousFrom,previousUntil),previousStart:previousFrom,previousEnd:previousUntil,compareEnd:compareEnd,fortnight:fortnight,weeks:weeks,days:valid.filter(function(row){var d=String(row['時間戳記']).slice(0,10);return d>=from&&d<=until;}).reduce(function(acc,row){var d=String(row['時間戳記']).slice(0,10);if(!acc[d])acc[d]=grouped[d];return acc;},{})};
+        // 月份選擇只限制摘要、每日與進階統計，月圖保留當年作比較。
+        function reportYearOptions(month, months) {
+            const year = Number(month.slice(0,4));
+            const years = new Set([year, year-1]);
+            months.filter(m => /^\d{4}-\d{2}$/.test(m)).forEach(m => years.add(Number(m.slice(0,4))));
+            return Array.from(years).filter(y => y > 999 && y <= year).sort((a,b)=>b-a).map(y =>
+                '<option value="'+y+'">'+y+' 年'+(y===year?'（今年）':y===year-1?'（去年）':'')+'</option>').join('');
         }
-        function renderRecruitmentOverview(selectedMonth) {
-            var branch=getSelectedStatBranch();
-            var scoped=db.filter(function(row){return branch==='全部'||row._branch===branch;});
-            var data=buildRecruitmentOverview(scoped,selectedMonth,document.getElementById('statStartDate').value,document.getElementById('statEndDate').value);
-            var set=function(id,value){var el=document.getElementById(id);if(el)el.textContent=value;};
-            var available=fullDataLoaded && data;
-            var fields=[['total','應徵人數','statTotal'],['hired','錄取人數','statHiredCount'],['noShow','跳票人數','statNoShowCount']];
-            function change(a,b){return a===b?'持平':(a>b?'增加 ':'減少 ')+Math.abs(a-b)+' 人';}
-            function rate(n,d){return d?(100*n/d).toFixed(1)+'%':'無法計算';}
-            fields.forEach(function(f){set(f[2],available?data.total[f[0]]:'無資料');set(f[2]+'Delta',available?'較前期 '+change(data.currentComparable[f[0]],data.previous[f[0]]):'暫無資料可比較');});
-            set('statRate',available?rate(data.total.hired,data.total.total):'無資料');set('statNoShowRate',available?rate(data.total.noShow,data.total.total):'無資料');
-            set('recruitmentOverviewPeriod',available?data.start+' – '+data.end+'（依應徵日期）':'資料尚未載入，或所選日期範圍無效');
-            set('recruitmentOverviewNote',available?'錄取較前期'+change(data.currentComparable.hired,data.previous.hired)+'；跳票'+change(data.currentComparable.noShow,data.previous.noShow)+'。':'暫無資料可比較。');
-            set('recruitmentOverviewMethod',available?'摘要比較：'+data.start+'–'+data.compareEnd+' 對 '+data.previousStart+'–'+data.previousEnd+'（相同天數）。錄取率與跳票率的分母皆為所選期間應徵人數；結果採目前狀態。雙週比較各 14 天，可跨月；截至今日的數字仍可能變動。':'無資料與 0 人分開顯示；分母為 0 時不計算比率。');
-            var body=document.getElementById('recruitmentFortnightBody');
-            set('recruitmentFortnightCurrent',available?data.fortnight.start+'–'+data.fortnight.end:'無資料');set('recruitmentFortnightPrevious',available?data.fortnight.previousStart+'–'+data.fortnight.previousEnd:'無資料');
-            body.innerHTML=fields.map(function(f){var k=f[0],a=available?data.fortnight.current[k]:null,b=available?data.fortnight.previous[k]:null;return '<tr><th scope="row">'+f[1]+'</th><td>'+ (available?b:'無資料')+'</td><td>'+ (available?a:'無資料')+'</td><td'+(available&&k==='noShow'&&a>b?' style="color:#b91c1c"':'')+'>'+ (available?change(a,b):'無資料')+'</td></tr>';}).join('');
-            var weekly=document.getElementById('recruitmentWeeklyBars');
-            var max=available?Math.max.apply(null,[1].concat(data.weeks.map(function(w){return w.hired;}))):1;
-            weekly.innerHTML=available?data.weeks.map(function(w){return '<div class="recruitment-week"><span>'+w.start.slice(5)+'–'+w.end.slice(5)+'</span><div class="recruitment-track"><div style="width:'+ (w.hired/max*100)+'%"></div></div><strong>'+w.hired+' 人</strong></div>';}).join(''):'無資料';
-            var daily=document.getElementById('recruitmentDailyBody');
-            daily.innerHTML=available?Object.keys(data.days).sort().map(function(day){var d=data.days[day];return '<tr><th scope="row">'+day+'</th><td>'+d.total+'</td><td>'+d.hired+'</td><td>'+d.noShow+'</td></tr>';}).join('')||'<tr><td colspan="4">期間內 0 位應徵者</td></tr>':'<tr><td colspan="4">無資料</td></tr>';
+
+        function buildRecruitmentOverview(rows, selection, start, end, now) {
+            const today = recruitmentToday(now);
+            const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(selection);
+            const year = /^\d{4}$/.test(selection);
+            const days = Object.create(null);
+            const blank = () => ({total:0,hired:0,noShow:0});
+            const add = (out,src) => { for (const key of ['total','hired','noShow']) out[key]+=src[key]; return out; };
+            let earliest = today;
+            for (const row of rows) {
+                const date = String(row['時間戳記']||'').slice(0,10);
+                if (!recruitmentValidDate(date) || date>today || date<"1000-01-01") continue;
+                if (date<earliest) earliest=date;
+                const day = days[date] || (days[date]=blank());
+                day.total++;
+                const result = row._result || row['面試結果'];
+                if (result==='錄取') day.hired++;
+                if (result==='跳票') day.noShow++;
+            }
+            const lastDay = key => new Date(Date.UTC(+key.slice(0,4),+key.slice(5),0)).toISOString().slice(0,10);
+            if (month || year) {
+                start = selection+(month?'-01':'-01-01');
+                end = month ? lastDay(selection) : selection+'-12-31';
+            } else if (selection==='all') {
+                start=earliest; end=today;
+            } else if (selection!=='custom') return null;
+            if (start<"1000-01-01"||!recruitmentValidDate(start)||!recruitmentValidDate(end)||start>end||start>today) return null;
+            if (end>today) end=today;
+            const from = month ? start.slice(0,4)+'-01-01' : start;
+            const until = month && start.slice(0,4)<today.slice(0,4) ? start.slice(0,4)+'-12-31' : month?today:end;
+            const months=[], total=blank(), daily=Object.create(null), byMonth=Object.create(null);
+            for(const date of Object.keys(days).sort()) {
+                if(date<from||date>until)continue;
+                const key=date.slice(0,7);
+                add(byMonth[key]||(byMonth[key]=blank()),days[date]);
+                if(date>=start && date<=end) { daily[date]=days[date]; add(total,days[date]); }
+            }
+            for (let cursor=from; cursor<=until;) {
+                const key=cursor.slice(0,7), last=lastDay(key), stop=last<until?last:until;
+                const partial=cursor.slice(-2)!=='01'||stop!==last;
+                const item={key, label:key+(partial?'*':''), selected:key===selection, ...(byMonth[key]||blank())};
+                months.push(item);
+                cursor=recruitmentAddDay(stop,1);
+            }
+            return {start,end,from,until,months,total,days:daily,sum:months.reduce(add,blank()),selection};
+        }
+
+        const meetingEl = id => document.getElementById(id);
+        const meetingHeaders = ['月份','應徵人數','錄取人數','跳票人數','錄取率','跳票率'];
+        const meetingColors = ['#305885','#008779','#D6652F'];
+        let meetingOwnsFullscreen=false, meetingData=null, meetingCharts=[], meetingIndex=0, meetingZoom=false;
+        const meetingRate = (n,d) => d ? (100*n/d).toFixed(1)+'%' : '—';
+        function meetingCells(item) {
+            return [item.label||'合計',item.total,item.hired,item.noShow,meetingRate(item.hired,item.total),meetingRate(item.noShow,item.total)];
+        }
+        function clearMeetingReport() {
+            if (!meetingEl('meetingDialog')) return;
+            closeMeeting();
+            renderRecruitmentOverview(null,'');
+        }
+        function renderRecruitmentOverview(data, branch) {
+            meetingCharts.forEach(c=>c.destroy());
+            meetingCharts=[];
+            if (meetingEl('meetingDialog').open) closeMeeting();
+            meetingData=data||null;
+            const set=(id,value)=>meetingEl(id).textContent=value;
+            const values=data ? meetingCells(data.total) : [];
+            ['statTotal','statHiredCount','statNoShowCount','statRate','statNoShowRate'].forEach((id,i)=>set(id,values[i+1]??'無資料'));
+            set('meetingHeading',data && data.selection===recruitmentToday().slice(0,7)?'當月招募概況':'招募概況');
+            set('meetingStatus','');
+            set('recruitmentOverviewPeriod',data?data.start+' 至 '+data.end+'（依應徵日期）':fullDataLoaded?'請選擇有效的起訖日期。':'等待完整資料載入');
+            document.querySelectorAll('[data-report]').forEach(b=>b.disabled=!data);
+            document.querySelectorAll('.meeting-panel').forEach(el=>el.hidden=!data);
+            set('meetingTable','');
+            set('recruitmentDailyBody','');
+            set('recruitmentOverviewMethod','依應徵日期歸屬月份，錄取與跳票採目前狀態，比率皆以應徵人數為分母。無應徵時以「—」表示比率。');
+            if (data) {
+                data.branch=branch==='全部'?'全部授權分部':branch;
+                data.range=data.from+' 至 '+data.until+(data.months.some(m=>m.label.endsWith('*'))?'　* 未滿整月':'');
+                const tr=([label,...values],selected)=>'<tr'+(selected?' class="selected"':'')+'><th scope="row">'+label+'</th><td>'+values.join('</td><td>')+'</td></tr>';
+                meetingEl('meetingTable').innerHTML='<thead><tr><th>'+meetingHeaders.join('</th><th>')+'</th></tr></thead><tbody>'+
+                    data.months.map(m=>tr(meetingCells(m),m.selected)).join('')+'</tbody><tfoot>'+tr(meetingCells(data.sum))+'</tfoot>';
+                meetingEl('recruitmentDailyBody').innerHTML=Object.keys(data.days).map(date=>{
+                    const d=data.days[date]; return tr([date,d.total,d.hired,d.noShow]);
+                }).join('')||'<tr><td colspan="4">期間內 0 位應徵者</td></tr>';
+                drawMeetingCharts();
+            }
+            document.querySelectorAll('.meeting-range').forEach(el=>el.textContent=data?data.range:'');
+        }
+
+        function meetingChart(canvas,rate,items,slide=false,hidden=[]) {
+            const type=meetingEl('meetingType').value;
+            const horizontal=!rate && type==='horizontal', line=rate||type==='line';
+            const font=slide?(horizontal&&items.length>7?12:18):13, palette=rate?meetingColors.slice(1):meetingColors;
+            const oneYear=items.every(m=>m.key.slice(0,4)===items[0].key.slice(0,4));
+            const labels=items.map(m=>oneYear?Number(m.key.slice(5))+' 月'+(m.label.endsWith('*')?'*':''):m.label);
+            const datasets=palette.map((color,i)=>({
+                label:meetingHeaders[i+(rate?4:1)],borderColor:color,backgroundColor:color,hidden:hidden.includes(i),
+                data:items.map(m=>rate?(m.total?100*(i?m.noShow:m.hired)/m.total:null):[m.total,m.hired,m.noShow][i]),
+                borderRadius:3,maxBarThickness:52,pointRadius:4,borderWidth:line?3:0
+            }));
+            const category={offset:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:{size:font},
+                color:ctx=>items[ctx.index]?.selected?'#0056C9':'#354D69'}};
+            const numeric={beginAtZero:true,grace:'15%',grid:{color:'#E8EEF5'},ticks:{precision:0,font:{size:font},callback:n=>n+(rate?'%':'')}};
+            const tags={id:'meetingLabels',beforeDraw(chart){
+                const {ctx,chartArea:a,scales}=chart;
+                const n=items.findIndex(m=>m.selected);
+                if(n<0)return;
+                ctx.save();ctx.fillStyle='#EDF5FF';
+                if(horizontal) ctx.fillRect(a.left,scales.y.getPixelForTick(n)-a.height/items.length/2,a.width,a.height/items.length);
+                else ctx.fillRect(scales.x.getPixelForTick(n)-a.width/items.length/2,a.top,a.width/items.length,a.height);
+                ctx.restore();
+            },afterDatasetsDraw(chart){
+                const {ctx}=chart, used=[];
+                ctx.save();ctx.font='bold '+font+'px sans-serif';ctx.textBaseline='middle';ctx.textAlign=horizontal?'left':'center';
+                chart.data.datasets.forEach((ds,i)=>{
+                    if(!chart.isDatasetVisible(i))return;
+                    chart.getDatasetMeta(i).data.forEach((point,j)=>{
+                        if(ds.data[j]===null)return;
+                        const text=rate?ds.data[j].toFixed(1)+'%':String(ds.data[j]);
+                        const width=ctx.measureText(text).width;
+                        let x=horizontal?point.x+7:Math.max(width/2+1,Math.min(chart.width-width/2-1,point.x));
+                        let y=point.y-(horizontal?0:font);
+                        while(used.some(p=>Math.abs(p.x-x)<(p.width+width)/2+2&&Math.abs(p.y-y)<font+2)) y-=font+3;
+                        used.push({x,y,width});ctx.fillStyle=line?ds.borderColor:'#203852';ctx.fillText(text,x,y);
+                    });
+                });ctx.restore();
+            }};
+            return new Chart(canvas,{type:line?'line':'bar',data:{labels,datasets},plugins:[tags],options:{
+                responsive:!slide,maintainAspectRatio:false,animation:false,devicePixelRatio:slide?3:Math.min(2,window.devicePixelRatio||1),
+                indexAxis:horizontal?'y':'x',layout:{padding:{top:8,right:horizontal?56:24,left:10}},
+                scales:{x:horizontal?numeric:category,y:horizontal?category:numeric},
+                plugins:{legend:{position:'top',labels:{boxWidth:14,padding:20,font:{size:font+2}}},
+                    tooltip:{callbacks:{label:ctx=>ctx.dataset.label+' '+(rate?ctx.raw.toFixed(1)+'%':ctx.raw+' 人')}}}
+            }});
+        }
+        async function drawMeetingCharts() {
+            const data=meetingData;
+            if(!data)return;
+            try {
+                await loadChartJs();
+                if(data!==meetingData)return;
+                meetingCharts.forEach(c=>c.destroy());meetingCharts=[];
+                for(let i=0;i<2;i++){
+                    const canvas=meetingEl('meetingChart'+i);
+                    const horizontal=!i&&meetingEl('meetingType').value==='horizontal';
+                    canvas.parentNode.style.minWidth=(horizontal?510:Math.max(560,data.months.length*85))+'px';
+                    canvas.parentNode.style.height=(horizontal?100+data.months.length*85:390)+'px';
+                    meetingCharts.push(meetingChart(canvas,!!i,data.months));
+                }
+                meetingEl('meetingStatus').textContent='';
+            } catch(e) {
+                if(data===meetingData)meetingEl('meetingStatus').textContent='圖表暫時無法顯示，請查看每月詳細統計資料或重新選擇圖表。';
+            }
+        }
+
+        // 以同一張 16:9 畫布顯示及匯出，避免把管理介面或其他欄位截入圖片。
+        function meetingPages(zoom) {
+            const pages=[];
+            for(let offset=0;offset<meetingData.months.length;offset+=12) {
+                const items=meetingData.months.slice(offset,offset+12);
+                for(const type of zoom===false?[0,1,2]:[zoom]) pages.push({type,items});
+            }
+            return pages;
+        }
+        function paintMeeting(canvas,page,zoom) {
+            const d=meetingData, {type,items}=page, ctx=canvas.getContext('2d');
+            canvas.width=3840;canvas.height=2160;ctx.scale(3,3);
+            ctx.fillStyle='#fff';ctx.fillRect(0,0,1280,720);
+            function text(value,x,y,size,color='#193454',bold=false,align='left',max=1180){
+                ctx.font=(bold?'bold ':'')+size+'px "Microsoft JhengHei",sans-serif';
+                ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(value,x,y,max);
+            }
+            const title=['每月招募人數','錄取率與跳票率趨勢','每月招募明細'][type];
+            text(title,46,55,35,'#18385B',true);
+            text(d.branch,1230,52,21,'#396087',true,'right',570);
+            text(d.range+(items.length<d.months.length?'　此頁 '+items[0].key+' 至 '+items.at(-1).key:''),48,93,20,'#48637C');
+            let top=105;
+            if(type===0 && !zoom) {
+                const cells=meetingCells(d.total);
+                text('概況　'+d.start+' 至 '+d.end,48,134,19,'#47647F');
+                for(let i=0;i<3;i++) text(['應徵','錄取','跳票'][i]+' '+cells[i+1]+' 人'+(i?'（'+cells[i+3]+'）':''),48+i*402,179,28,meetingColors[i],true);
+                top=188;
+            }
+            if(type===2) {
+                const rows=[meetingHeaders,...items.map(meetingCells),meetingCells(d.sum)];
+                rows.at(-1)[0]='全期合計';
+                rows.forEach((row,i)=>{
+                    const y=120+i*40, last=i===rows.length-1;
+                    ctx.fillStyle=!i?'#193B64':last?'#D8F2EE':items[i-1].selected?'#DEECFF':i%2?'#F1F6FA':'#FFFFFF';
+                    ctx.fillRect(44,y,1192,40);
+                    row.forEach((value,j)=>text(value,j?220+j*198:60,y+28,21,i?'#193454':'white',!i||last,j?'right':'left'));
+                });
+            } else {
+                const plot=document.createElement('canvas');
+                plot.width=1200;plot.height=685-top;
+                const source=meetingCharts[type];
+                const hidden=source?source.data.datasets.flatMap((_,i)=>source.isDatasetVisible(i)?[]:[i]):[];
+                const chart=meetingChart(plot,!!type,items,true,hidden);
+                ctx.drawImage(plot,40,top,1200,685-top);
+                chart.destroy();
+            }
+            text('依應徵日期統計，錄取率與跳票率均以應徵人數為分母。',48,704,15,'#50657D');
+        }
+        function stepMeeting(step) {
+            if(!meetingData)return;
+            const pages=meetingPages(meetingZoom);
+            meetingIndex=(meetingIndex+step+pages.length)%pages.length;
+            meetingEl('meetingPage').textContent=(meetingIndex+1)+' / '+pages.length;
+            paintMeeting(meetingEl('meetingSlide'),pages[meetingIndex],meetingZoom!==false);
+        }
+        function openMeeting(type,zoom=false) {
+            if(!meetingData||!fullDataLoaded)return;
+            if(!window.Chart){meetingEl('meetingStatus').textContent='圖表尚未載入，請稍後再試。';return;}
+            const dialog=meetingEl('meetingDialog');
+            meetingZoom=zoom?type:false;
+            meetingIndex=0;
+            dialog.showModal();
+            dialog.onkeydown=e=>{
+                if(e.key==='Escape'){e.preventDefault();closeMeeting();}
+                if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stepMeeting(e.key==='ArrowRight'?1:-1);}
+            };
+            dialog.oncancel=closeMeeting;
+            document.addEventListener('fullscreenchange',meetingFullscreenChange);
+            stepMeeting(0);
+            if(document.fullscreenEnabled && dialog.parentElement && !document.fullscreenElement) {
+                // 全螢幕 API 不允許 dialog 本身為目標。
+                meetingOwnsFullscreen=true;
+                document.documentElement.requestFullscreen().catch(()=>{meetingOwnsFullscreen=false;});
+            }
+        }
+        function meetingFullscreenChange(){
+            if(meetingOwnsFullscreen&&!document.fullscreenElement)closeMeeting();
+        }
+        function closeMeeting(){
+            const dialog=meetingEl('meetingDialog');
+            if(!dialog.open)return;
+            dialog.close();
+            meetingEl('meetingSlide').width=3840;
+            document.removeEventListener('fullscreenchange',meetingFullscreenChange);
+            if(meetingOwnsFullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+            meetingOwnsFullscreen=false;
+        }
+        function saveMeetingFile(blob,name,data){
+            if(!blob||!fullDataLoaded||meetingData!==data)return;
+            const link=document.createElement('a');
+            link.download=('招募報告_'+data.branch+'_'+data.from+'_'+data.until+'_'+name).replace(/[\\/:*?"<>|]/g,'_');
+            link.href=URL.createObjectURL(blob);link.click();
+            setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        }
+        function downloadMeeting(type){
+            const d=meetingData;
+            if(!d||!fullDataLoaded)return;
+            if(!window.Chart){meetingEl('meetingStatus').textContent='圖表尚未載入，請稍後再試。';return;}
+            const slide=type===undefined;
+            if(!slide&&d.months.length>12){
+                openMeeting(type,true);
+                meetingEl('meetingStatus').textContent='超過 12 個月的圖表請在放大模式逐頁下載。';
+                return;
+            }
+            const canvas=slide?meetingEl('meetingSlide'):document.createElement('canvas');
+            const page=slide?meetingPages(meetingZoom)[meetingIndex]:{type,items:d.months};
+            if(!slide)paintMeeting(canvas,page,true);
+            const name=slide?'簡報'+(meetingIndex+1):type?'比率':'人數';
+            canvas.toBlob(blob=>saveMeetingFile(blob,name+'.png',d),'image/png');
+        }
+
+        // 只在匯出時封裝固定的 OOXML 部件。檔名均為 ASCII，內文 UTF-8，ZIP 使用儲存模式。
+        function meetingArchive(parts) {
+            const encoder=new TextEncoder(),body=[],directory=[];
+            let offset=0;
+            function bytes(...fields) {
+                const out=[];
+                fields.forEach(([value,length])=>{
+                    for(let i=0;i<length;i++) out.push((value>>>(i*8))&255);
+                });
+                return new Uint8Array(out);
+            }
+            for(const [path,xml] of Object.entries(parts)){
+                const name=encoder.encode(path),data=encoder.encode(xml);
+                let crc=-1;
+                for(const b of data){
+                    crc^=b;
+                    for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+                }
+                const info=bytes([20,2],[0,2],[0,2],[0,2],[33,2],[~crc,4],[data.length,4],[data.length,4],[name.length,2],[0,2]);
+                body.push(bytes([0x04034b50,4]),info,name,data);
+                directory.push(bytes([0x02014b50,4],[20,2]),info,bytes([0,2],[0,2],[0,2],[0,4],[offset,4]),name);
+                offset+=30+name.length+data.length;
+            }
+            const count=Object.keys(parts).length;
+            const end=bytes([0x06054b50,4],[0,4],[count,2],[count,2],[directory.reduce((n,b)=>n+b.length,0),4],[offset,4],[0,2]);
+            return new Blob([...body,...directory,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+        }
+
+        function exportMeetingBook(){
+            const d=meetingData;
+            if(!d||!fullDataLoaded)return;
+            const ns='http://schemas.openxmlformats.org/', rel=ns+'officeDocument/2006/relationships';
+            const main=ns+'spreadsheetml/2006/main',draw=ns+'drawingml/2006/';
+            const parts={},types=[];
+            function part(path,kind,xml){
+                parts[path]=xml;
+                types.push('<Override PartName="/'+path+'" ContentType="application/vnd.openxmlformats-officedocument.'+kind+'+xml"/>');
+            }
+            function links(path,entries){
+                parts[path]='<Relationships xmlns="'+ns+'package/2006/relationships">'+entries.map(([kind,target],i)=>
+                    '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+kind+'" Target="'+target+'"/>').join('')+'</Relationships>';
+            }
+            links('_rels/.rels',[['officeDocument','xl/workbook.xml']]);
+            links('xl/_rels/workbook.xml.rels',[['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']]);
+            links('xl/worksheets/_rels/sheet1.xml.rels',[['drawing','../drawings/drawing1.xml']]);
+            links('xl/drawings/_rels/drawing1.xml.rels',[['chart','../charts/chart1.xml'],['chart','../charts/chart2.xml']]);
+            part('xl/workbook.xml','spreadsheetml.sheet.main','<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>');
+            part('xl/styles.xml','spreadsheetml.styles','<styleSheet xmlns="'+main+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>'+
+                '<fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Microsoft JhengHei"/></font></fonts>'+
+                '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF193B64"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+                '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+                '<cellXfs count="3">'+[0,1,2].map(i=>'<xf xfId="0" fontId="'+(i===1?1:0)+'" fillId="'+(i===1?2:0)+'" borderId="0" numFmtId="'+(i===2?164:0)+'" applyNumberFormat="1" applyFill="1" applyFont="1"/>').join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+            const xml=t=>String(t).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            const cols='ABCDEF',last=d.months.length+6;
+            function row(n,values,header=false){
+                return '<row r="'+n+'" ht="23" customHeight="1">'+values.map((value,i)=>{
+                    const col=cols[i],ref=col+n,attr=' r="'+ref+'"';
+                    if(typeof value==='string')return '<c'+attr+' t="inlineStr" s="'+(header?1:0)+'"><is><t>'+xml(value)+'</t></is></c>';
+                    let formula='';
+                    if(i>=4)formula='IF(B'+n+'=0,"",'+(i===4?'C':'D')+n+'/B'+n+')';
+                    else if(n===last+1)formula='SUM('+col+'7:'+col+last+')';
+                    else if(n===4)formula=col+(d.months.some(m=>m.selected)?7+d.months.findIndex(m=>m.selected):last+1);
+                    return '<c'+attr+' s="'+(i>=4?2:0)+'"'+(value===null?' t="str"':'')+'>'+(formula?'<f>'+formula+'</f>':'')+'<v>'+(value??'')+'</v></c>';
+                }).join('')+'</row>';
+            }
+            const numbers=(label,m)=>[label,m.total,m.hired,m.noShow,m.total?m.hired/m.total:null,m.total?m.noShow/m.total:null];
+            const rows=row(1,['FORMOSA 招募成效　'+d.branch])+row(2,['摘要　'+d.start+' 至 '+d.end+'　依應徵日期統計'])+
+                row(3,['所選期間',...meetingHeaders.slice(1)],true)+row(4,numbers('摘要',d.total))+row(5,['月別比較　'+d.range])+
+                row(6,meetingHeaders,true)+d.months.map((m,i)=>row(i+7,numbers(m.label,m))).join('')+row(last+1,numbers('月別合計',d.sum));
+            part('xl/worksheets/sheet1.xml','spreadsheetml.worksheet','<worksheet xmlns="'+main+'" xmlns:r="'+rel+'"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="6" width="17" customWidth="1"/></cols><sheetData>'+rows+'</sheetData><drawing r:id="rId1"/></worksheet>');
+            const anchors=[false,true].map((rate,k)=>{
+                const kind=rate?'lineChart':'barChart', series=rate?[4,5]:[1,2,3];
+                function cache(i){
+                    const tag=i?'num':'str',col=cols[i];
+                    return '<c:'+tag+'Ref><c:f>Report!$'+col+'$7:$'+col+'$'+last+'</c:f><c:'+tag+'Cache>'+(i?'<c:formatCode>'+(rate?'0.0%':'0')+'</c:formatCode>':'')+'<c:ptCount val="'+d.months.length+'"/>'+
+                        d.months.map((m,j)=>{const v=numbers(m.label,m)[i];return v===null?'':'<c:pt idx="'+j+'"><c:v>'+v+'</c:v></c:pt>';}).join('')+'</c:'+tag+'Cache></c:'+tag+'Ref>';
+                }
+                const data=series.map((i,j)=>{
+                    const fill='<a:solidFill><a:srgbClr val="'+meetingColors[rate?j+1:j].slice(1)+'"/></a:solidFill>';
+                    return '<c:ser><c:idx val="'+j+'"/><c:order val="'+j+'"/><c:tx><c:v>'+meetingHeaders[i]+'</c:v></c:tx><c:spPr>'+(rate?'<a:ln w="28575">'+fill+'</a:ln>':fill)+'</c:spPr><c:cat>'+cache(0)+'</c:cat><c:val>'+cache(i)+'</c:val></c:ser>';
+                }).join('');
+                part('xl/charts/chart'+(k+1)+'.xml','drawingml.chart','<c:chartSpace xmlns:c="'+draw+'chart" xmlns:a="'+draw+'main"><c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/><c:'+kind+'>'+
+                    (rate?'<c:grouping val="standard"/>':'<c:barDir val="col"/><c:grouping val="clustered"/>')+data+
+                    '<c:axId val="1"/><c:axId val="2"/></c:'+kind+'><c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="2"/></c:catAx>'+
+                    '<c:valAx><c:axId val="2"/><c:scaling><c:min val="0"/></c:scaling><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="'+(rate?'0%':'0')+'" sourceLinked="0"/><c:crossAx val="1"/></c:valAx></c:plotArea>'+
+                    '<c:legend><c:legendPos val="t"/></c:legend><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>');
+                return '<xdr:oneCellAnchor><xdr:from><xdr:col>7</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+(1+k*19)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="8001000" cy="3238500"/>'+
+                    '<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="'+(k+2)+'" name="'+(rate?'每月比率':'每月人數')+'"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'+
+                    '<a:graphic><a:graphicData uri="'+draw+'chart"><c:chart xmlns:c="'+draw+'chart" xmlns:r="'+rel+'" r:id="rId'+(k+1)+'"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>';
+            });
+            part('xl/drawings/drawing1.xml','drawing','<xdr:wsDr xmlns:xdr="'+draw+'spreadsheetDrawing" xmlns:a="'+draw+'main">'+anchors.join('')+'</xdr:wsDr>');
+            parts['[Content_Types].xml']='<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+types.join('')+'</Types>';
+            saveMeetingFile(meetingArchive(parts),'月別統計.xlsx',d);
         }
 
         var interviewTrendChartInstance = null;
