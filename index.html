@@ -154,9 +154,12 @@
 #regionalRecruitment .regional-rank-value small {display:block;font-size:11px;color:#a74423;}
 #regionalRecruitment .regional-link {display:inline-block;min-height:44px;padding:10px 0;color:#5b4eb6;font-size:12px;text-align:left;}
 #regionalRecruitment .regional-unknown {display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 16px;border:1px dashed #cbd5e1;border-radius:12px;font-size:12px;}
+#regionalRecruitment .regional-rank-column {display:grid;min-width:0;gap:16px;}
+#regionalRecruitment .regional-manager {margin:3px 0;color:#4338ca;font-size:14px;font-weight:600;}
+#regionalRecruitment .regional-job>span {flex-shrink:0;}
 #regionalRecruitment .regional-job {display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #e2e8f0;}
 #regionalRecruitment .regional-job>div {min-width:0;overflow-wrap:anywhere;}
-#regionalRecruitment .regional-job strong {font-size:13px;font-weight:600;}
+#regionalRecruitment .regional-job strong {font-size:15px;font-weight:700;}
 #regionalRecruitment .regional-urgent {align-self:center;flex-shrink:0;font-size:11px;color:#a74423;background:#fff1e9;border-radius:5px;padding:2px 7px;}
 #regionalRecruitment .regional-empty {padding:40px 12px;text-align:center;color:#64748b;}
 #regionalRecruitment summary {min-height:44px;font-size:12px;color:#64748b;cursor:pointer;}
@@ -3837,7 +3840,7 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             var districtPicker = node('select'); districtPicker.id = 'regionalDistrict';
             options.forEach(function(item) { var option = node('option', '', item[1]); option.value = item[0]; districtPicker.append(option); });
             districtPicker.value = state.district; districtPicker.addEventListener('change', function() { choose(districtPicker.value); }); districtLabel.append(districtPicker); if (options.length) mapPanel.append(districtLabel);
-            ranking.append(node('h4', '', '待補最多的區域'), node('p', 'regional-muted', '單位：筆職缺 · 點選後查看明細'));
+            ranking.append(node('h4', '', '待補最多的區域'), node('p', 'regional-muted', '單位：筆職缺 · 點選行政區查看社區與負責主管'));
             var max = Math.max.apply(null, [1].concat(data.groups.map(function(g) { return g.pending.length; })));
             (state.expanded ? visibleGroups : visibleGroups.slice(0, 5)).forEach(function(group, i) {
                 var row = button('', function() { choose(group.name); }, 'regional-rank-row'); row.id = 'regionalRank' + group.id; row.setAttribute('aria-pressed', String(group.name === state.district));
@@ -3847,7 +3850,9 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             });
             var more = button(state.expanded ? '收合排行' : '查看全部 ' + visibleGroups.length + ' 個行政區', function() { state.expanded = !state.expanded; renderRegionalRecruitment(); }); more.id = 'regionalExpand'; more.setAttribute('aria-expanded', String(state.expanded)); if (visibleGroups.length > 5) ranking.append(more);
             if (!visibleGroups.length) ranking.append(node('p', 'regional-empty', '目前沒有可顯示的區域'));
-            split.append(mapPanel, ranking); root.append(split);
+            var rankColumn = node('div', 'regional-rank-column');
+            rankColumn.append(ranking);
+            split.append(mapPanel, rankColumn); root.append(split);
             // Measure only visible paths after attachment; hidden panels are retried when shown.
             if (visibleGroups.length) {
                 var bounds = shapes.getBBox();
@@ -3872,11 +3877,15 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             if (!selected.pending.length) detail.append(node('p', 'regional-empty', '目前沒有待補職缺'));
             (state.showAllJobs ? selected.pending : selected.pending.slice(0, 3)).forEach(function(job) {
                 var row = node('div', 'regional-job'), text = node('div');
-                text.append(node('strong', '', (job.community || '未填社區') + ' · ' + (job.position || '未填職稱')), node('p', 'regional-muted', '工作區域：' + (normalizeJobLocation(job.location) || '未填寫') + ' · ' + (job.branch || '未填分部')));
+                text.append(
+                    node('strong', '', (String(job.community || '').trim() || '未填社區') + ' · ' + (job.position || '未填職稱')),
+                    node('p', 'regional-manager', '負責主管：' + (String(job.unitManager || '').trim() || '未指定主管')),
+                    node('p', 'regional-muted', '工作區域：' + (normalizeJobLocation(job.location) || '未填寫') + ' · ' + (job.branch || '未填分部'))
+                );
                 row.append(text, node('span', String(job.isUrgent).toLowerCase() === 'true' ? 'regional-urgent' : 'regional-muted', String(job.isUrgent).toLowerCase() === 'true' ? '急缺' : '待招募')); detail.append(row);
             });
             if (selected.pending.length > 3) { var moreJobs = button(state.showAllJobs ? '收合職缺' : '查看全部 ' + selected.pending.length + ' 筆待補職缺', function() { state.showAllJobs = !state.showAllJobs; renderRegionalRecruitment(); }); moreJobs.id = 'regionalMoreJobs'; moreJobs.setAttribute('aria-expanded', String(state.showAllJobs)); detail.append(moreJobs); }
-            root.append(detail);
+            (visibleGroups.includes(selected) ? rankColumn : root).append(detail);
             }
             var updated = regionalJobsUpdatedAt ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short' }).format(new Date(regionalJobsUpdatedAt)) : '待同步確認';
             root.append(node('p', 'regional-muted', '職缺資料更新：' + updated + ' · 已結案職缺不列入'));
