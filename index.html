@@ -118,6 +118,14 @@
 #regionalRecruitment .regional-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;}
 #regionalRecruitment .regional-muted {font-size:12px;color:#64748b;overflow-wrap:anywhere;}
 #regionalRecruitment .regional-card {min-width:0;padding:18px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;}
+#regionalRecruitment .regional-categories {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+#regionalRecruitment .regional-category {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:48px;padding:10px 6px;border:1px solid #cbd5e1;border-radius:12px;background:white;color:#334155;font-size:15px;font-weight:700;cursor:pointer;}
+#regionalRecruitment .regional-category span {font-size:12px;font-variant-numeric:tabular-nums;background:#eef2ff;color:#4338ca;border-radius:20px;padding:3px 9px;white-space:nowrap;}
+#regionalRecruitment .regional-category:hover {border-color:#4f46e5;}
+#regionalRecruitment .regional-category[aria-pressed="true"] {color:white;background:#4f46e5;border-color:#4f46e5;}
+#regionalRecruitment .regional-category[aria-pressed="true"] span {background:#ffffff30;color:white;}
+#regionalRecruitment .regional-category:focus-visible {outline:3px solid #312e81;outline-offset:3px;}
+@media(max-width:820px) {#regionalRecruitment .regional-categories {grid-template-columns:repeat(2,minmax(0,1fr));}}
 #regionalRecruitment .regional-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
 #regionalRecruitment .regional-number {font-size:36px;font-weight:800;margin:8px 0;font-variant-numeric:tabular-nums;}
 #regionalRecruitment .regional-number small {font-size:12px;font-weight:400;}
@@ -1570,7 +1578,7 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             var editor = document.getElementById('training-editor'); if (editor) editor.classList.add('hidden');
             var accountModal = document.getElementById('account-modal'); if (accountModal) accountModal.classList.add('hidden');
             selectedJobManager = '全部'; selectedJobBranch = '全部'; selectedJobPosition = '';
-            regionalRecruitmentState = { branch: '台中總部', city: '臺中市', district: null, expanded: false, showAllJobs: false }; regionalJobsUpdatedAt = null;
+            regionalRecruitmentState = { branch: '台中總部', category: '全部', city: '臺中市', district: null, expanded: false, showAllJobs: false }; regionalJobsUpdatedAt = null;
             ['jobsManagerList', 'jobsFilterSummary', 'jobsStatistics', 'jobsStatisticsNote', 'jobsPageInfo'].forEach(function(id) { var el = document.getElementById(id); if (el) el.textContent = ''; });
             ['jobsManagerFilter', 'jobsPositionFilter'].forEach(function(id) { var el = document.getElementById(id); if (el) el.textContent = ''; });
             allJobs = []; trainingDB = []; trainingRoster = []; trainingMeta = null; followUpAssignees = [];
@@ -3601,7 +3609,7 @@ body:has(#meetingDialog[open]) {overflow:hidden}
         }
 
         // Regional recruitment: authorized job records, independent of resume date filters.
-        var regionalRecruitmentState = { branch: '台中總部', city: '臺中市', district: null, expanded: false, showAllJobs: false };
+        var regionalRecruitmentState = { branch: '台中總部', category: '全部', city: '臺中市', district: null, expanded: false, showAllJobs: false };
         var regionalJobsUpdatedAt = null;
         var regionalGeometryCache = null;
 
@@ -3692,19 +3700,32 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             });
         }
 
-        function aggregateRegionalJobs(jobs, geometry, city, branch, user) {
+        function regionalCategory(job) {
+            var title = String(job.position || '').trim();
+            if (title === '機電組長') return '未分類';
+            if (['安管', '保全安管', '機動保全'].indexOf(title) !== -1) return '保全安管類';
+            return { '保全': '保全安管類', '秘書': '秘書行政類', '經理職': '經理類' }[jobPositionLabel(job)] || '未分類';
+        }
+
+        function aggregateRegionalJobs(jobs, geometry, city, branch, user, category) {
             var summary = summarizeOpenJobRecords;
-            var authorized = (jobs || []).filter(function(job) {
+            var branchJobs = (jobs || []).filter(function(job) {
                 if (!job || !user) return false;
                 if (!user.isAdmin && (user.branches || []).indexOf(job.branch) === -1) return false;
                 return branch === '全部' || job.branch === branch;
+            });
+            var totals = summary(branchJobs);
+            var counts = { '全部': totals.pending.length, '保全安管類': 0, '秘書行政類': 0, '經理類': 0, '未分類': 0 };
+            totals.pending.forEach(function(job) { counts[regionalCategory(job)]++; });
+            var authorized = totals.open.filter(function(job) {
+                return !category || category === '全部' || category === regionalCategory(job);
             }).map(function(job) { return { job: job, region: resolveJobRegion(job.location, geometry) }; });
             var within = authorized.filter(function(j) { return j.region.city === city; });
             var groups = (geometry[city] || []).map(function(t) {
                 return Object.assign({ id: t.id, name: t.name }, summary(within.filter(function(j) { return j.region.district === t.name; }).map(function(j) { return j.job; })));
             }).sort(function(a,b) { return b.pending.length - a.pending.length || a.name.localeCompare(b.name, 'zh-Hant'); });
             return Object.assign(summary(within.map(function(j) { return j.job; })), {
-                groups: groups,
+                categoryCounts: counts, groups: groups,
                 branchTotal: summary(authorized.map(function(j) { return j.job; })),
                 otherCity: summary(authorized.filter(function(j) { return j.region.city && j.region.city !== city; }).map(function(j) { return j.job; })),
                 unknown: summary(within.filter(function(j) { return !j.region.district; }).map(function(j) { return j.job; })),
@@ -3751,7 +3772,26 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             picker.addEventListener('change', function() { state.branch = picker.value; state.district = null; state.expanded = false; state.showAllJobs = false; renderRegionalRecruitment(); });
             label.append(picker); head.append(label);
             if (!jobsLoaded) { root.append(node('p', 'regional-empty', '職缺資料尚未載入，請使用頁面上方的資料同步或重試功能。')); return; }
-            var data = aggregateRegionalJobs(allJobs, geometry, state.city, state.branch, currentUser);
+            var data = aggregateRegionalJobs(allJobs, geometry, state.city, state.branch, currentUser, state.category);
+            var filters = node('div', 'regional-categories');
+            filters.setAttribute('role', 'group');
+            filters.setAttribute('aria-label', '職類與待補筆數');
+            ['全部', '保全安管類', '秘書行政類', '經理類'].forEach(function(category, index) {
+                var tab = button(category, function() {
+                    if (category === state.category) return;
+                    state.category = category;
+                    state.expanded = state.showAllJobs = false;
+                    renderRegionalRecruitment();
+                }, 'regional-category');
+                tab.id = 'regionalCategory' + index;
+                tab.setAttribute('aria-pressed', String(state.category === category));
+                tab.append(node('span', '', '待補 ' + data.categoryCounts[category]));
+                filters.append(tab);
+            });
+            root.append(filters);
+            if (data.categoryCounts['未分類']) {
+                root.append(node('p', 'regional-muted', '「全部」另含未分類待補 ' + data.categoryCounts['未分類'] + ' 筆，未列入三大職類。'));
+            }
             var visibleGroups = data.groups.filter(function(g) { return g.pending.length > 0; });
             var extraGroups = [['__unknown', '區域待確認', data.unknown], ['__unknownCity', '縣市待確認', data.unknownCity], ['__otherCity', '其他縣市', data.otherCity]].filter(function(g) { return g[2].pending.length > 0; });
             var options = visibleGroups.map(function(g) { return [g.name, g.name + ' · ' + g.pending.length + ' 筆']; }).concat(extraGroups.map(function(g) { return [g[0], g[1]]; }));
@@ -3759,12 +3799,13 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             if (visibleGroups.length <= 5) state.expanded = false;
             function choose(name) { state.district = name; state.showAllJobs = false; renderRegionalRecruitment(); }
             var stats = node('div', 'regional-kpis');
-            [['職缺總數', data.branchTotal.total, '全部未結案'], ['尚待補齊', data.branchTotal.pending.length, '含地點待確認'], ['其中急缺', data.branchTotal.urgent, '僅計待補職缺'], ['已有人選', data.branchTotal.filled, '仍未結案']].forEach(function(item) {
+            [['職缺總數', data.branchTotal.total, '所選範圍未結案'], ['尚待補齊', data.branchTotal.pending.length, '含地點待確認'], ['其中急缺', data.branchTotal.urgent, '僅計待補職缺'], ['已有人選', data.branchTotal.filled, '仍未結案']].forEach(function(item) {
                 var box = node('div', 'regional-card'); box.append(node('p', 'regional-muted', item[0]));
                 var number = node('p', 'regional-number', item[1]); number.append(node('small', '', ' 筆'));
                 box.append(number, node('p', 'regional-muted', item[2])); stats.append(box);
             }); root.append(stats);
-            root.append(node('p', 'regional-muted', state.branch + '：職缺總數 = 尚待補齊 + 已有人選。與職缺頁選擇同一分部、全部主管及全部職稱時一致。'));
+            root.append(node('p', 'regional-muted', state.branch + ' · ' + state.category + '｜職缺總數 = 尚待補齊 + 已有人選。' +
+                (state.category === '全部' ? '與職缺頁選擇同一分部、全部主管及全部職稱時一致。' : '切換至「全部」可查看分部總數。')));
             root.append(node('p', 'regional-muted', '待補分布：' + state.city + ' ' + data.pending.length + ' 筆（其中區域待確認 ' + data.unknown.pending.length + ' 筆）＋其他縣市 ' + data.otherCity.pending.length + ' 筆＋縣市待確認 ' + data.unknownCity.pending.length + ' 筆 = ' + data.branchTotal.pending.length + ' 筆。'));
             var split = node('div', 'regional-split'), mapPanel = node('section', 'regional-card'), ranking = node('section', 'regional-card');
             mapPanel.append(node('h4', '', state.city + '工作區域'), node('p', 'regional-muted', '僅顯示有待補職缺的區域 · 點選地圖或選單查看'));
@@ -3839,7 +3880,7 @@ body:has(#meetingDialog[open]) {overflow:hidden}
             }
             var updated = regionalJobsUpdatedAt ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short' }).format(new Date(regionalJobsUpdatedAt)) : '待同步確認';
             root.append(node('p', 'regional-muted', '職缺資料更新：' + updated + ' · 已結案職缺不列入'));
-            var definitions = node('details'); definitions.append(node('summary', '', '資料定義與地圖來源'), node('p', 'regional-muted', '上方數字包含所選分部全部未結案職缺，不因地點缺漏而減少；未套用職缺頁主管或職稱篩選。每筆職缺計一次，不代表缺額人數。未結案且尚未有人選列為待補；急缺僅計待補項目。依工作區域辨識縣市與行政區；無法唯一辨識時列入待確認。圖資已簡化，僅用於統計呈現。'));
+            var definitions = node('details'); definitions.append(node('summary', '', '資料定義與地圖來源'), node('p', 'regional-muted', '統計所選分部與職類的未結案職缺，含地點待確認。安管及行政保全歸保全安管類，副理歸經理類，機電組長及未辨識職稱只計入全部。此分類獨立於職缺頁。每筆職缺計一次，不代表缺額人數。未有人選列為待補，急缺僅計待補項目。工作區域無法唯一辨識時列入待確認。圖資已簡化，僅用於統計呈現。'));
             var source = node('a', 'regional-link', '圖資：Taiwan.TopoJSON（政府開放行政區界線轉製）'); source.href = 'https://github.com/jason2506/Taiwan.TopoJSON'; source.target = '_blank'; source.rel = 'noopener noreferrer'; definitions.append(source); root.append(definitions);
             if (focusId) { var nextFocus = document.getElementById(focusId); if (nextFocus && root.contains(nextFocus)) nextFocus.focus({ preventScroll: true }); }
         }
